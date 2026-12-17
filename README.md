@@ -860,6 +860,7 @@ the CLI reads what's already connected. Pass the id to
 ```
 ubctl tokens ls | create --name <name> [--scope read|read/write] | rm <id>
 ubctl account usage [--breakdown] [--month YYYY-MM] | charges | invoices | activity | bandwidth | alerts | cli-usage [--days 30]
+ubctl billing static-hosting [--json]  # Effective public hosting prices, limits and Analytics
 ubctl billing budget get | set --amount <usd> [--thresholds 50,80,100] | rm
 ubctl monitoring ls | alert-create --name --service --metric --compare --value [--window] | uptime-create --name --url | check <id> | rm <id>
 ubctl login [--context <name>] | auth ls | save <name> | switch <name> | rm <name>

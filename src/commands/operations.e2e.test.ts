@@ -42,6 +42,26 @@ const service = {
 };
 
 const routes: Record<string, (body: unknown) => [number, unknown]> = {
+  "GET /apps/static-hosting": () => [
+    200,
+    {
+      free: true,
+      optIn: true,
+      proMonthlyUsd: 25,
+      includedCreditUsd: 25,
+      dailyBasicViews: 1000,
+      basicHours: 24,
+      maxFiles: 1024,
+      fileMiB: 8,
+      compressedMiB: 50,
+      domainsPerSite: 3,
+      domainGraceDays: 14,
+    },
+  ],
+  "GET /apps/services/svc_site": () => [
+    200,
+    { service: { ...service, id: "svc_site", staticGateway: true } },
+  ],
   "GET /apps/services/svc_private": () => [
     200,
     {
@@ -594,5 +614,24 @@ test("piped output stays free of color codes", async () => {
   await withApi(async (apiUrl) => {
     const { stdout } = await invoke(apiUrl, ["apps", "resources"]);
     assert.ok(!stdout.includes("\u001b["), "no ANSI escapes");
+  });
+});
+
+test("public static pricing is read-only and scale rejects a static site", async () => {
+  await withApi(async (apiUrl, seen) => {
+    const { stdout } = await invoke(apiUrl, ["billing", "static-hosting"]);
+    assert.match(stdout, /1000 page views per UTC day across the organization/);
+    assert.match(stdout, /USD \$25\/month per organization/);
+    assert.equal(
+      JSON.parse(
+        (await invoke(apiUrl, ["billing", "static-hosting", "--json"])).stdout,
+      ).dailyBasicViews,
+      1000,
+    );
+    await assert.rejects(
+      invoke(apiUrl, ["apps", "scale", "svc_site", "--replicas", "2"]),
+      /Static sites have no runtime replicas/,
+    );
+    assert.ok(seen.every((request) => request.method === "GET"));
   });
 });

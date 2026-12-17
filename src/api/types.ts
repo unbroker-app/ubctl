@@ -59,6 +59,7 @@ export interface Project {
 }
 
 export interface Service {
+  staticGateway?: boolean;
   id: string;
   projectId: string;
   name: string;
