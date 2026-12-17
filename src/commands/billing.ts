@@ -13,6 +13,55 @@ export function billingCommand(): Command {
   const billing = new Command("billing").description(
     "Billing status, budgets, subscriptions and invoices",
   );
+  withJson(
+    billing
+      .command("static-hosting")
+      .description(
+        "Show public static site pricing, limits and Analytics availability",
+      )
+      .action(async (_opts: unknown, cmd: Command) => {
+        const { ctx, client } = authed(cmd);
+        const policy = await client.get<{
+          version: string;
+          free: boolean;
+          optIn: boolean;
+          proMonthlyUsd: number;
+          includedCreditUsd: number;
+          dailyBasicViews: number;
+          basicHours: number;
+          maxFiles: number;
+          fileMiB: number;
+          compressedMiB: number;
+          domainsPerSite: number;
+          domainGraceDays: number;
+        }>("/apps/static-hosting");
+        if (ctx.json) return printJson(policy);
+        if (!policy.free)
+          return print(
+            "Separate free static hosting is unavailable for this organization. Check the app plan before deployment.",
+          );
+        print(
+          "Public static hosting is $0 with HTTPS, builds and traffic. No card or site count limit.",
+        );
+        print(
+          `Uploads up to ${policy.compressedMiB} MiB. Publish up to ${policy.maxFiles} files of ${policy.fileMiB} MiB each.`,
+        );
+        print(
+          `Pro costs USD $${policy.proMonthlyUsd}/month per organization and includes $${policy.includedCreditUsd} of eligible usage credit.`,
+        );
+        print(
+          `Connect up to ${policy.domainsPerSite} eligible subdomains per Pro site. Registration is separate. Active domains have ${policy.domainGraceDays} days of grace after downgrade.`,
+        );
+        if (policy.optIn) {
+          print(
+            `Optional Basic metrics show the last ${policy.basicHours} hours. Counting pauses at ${policy.dailyBasicViews} page views per UTC day across the organization. Hosting stays free.`,
+          );
+          print(
+            "Full Analytics requires Pro. Enable collection in the site's Analytics tab.",
+          );
+        }
+      }),
+  );
   const budget = new Command("budget").description(
     "Manage the monthly spending budget",
   );

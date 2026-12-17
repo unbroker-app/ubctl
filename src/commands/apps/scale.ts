@@ -156,6 +156,10 @@ export function scaleCommand(): Command {
             const { service } = await client.get<ServiceResponse>(
               `/apps/services/${id}`,
             );
+            if (service.staticGateway)
+              throw new CliError(
+                "Static sites have no runtime replicas or resource settings.",
+              );
             if (ctx.json) return printJson(service);
             // No flags at a terminal: edit the scale in place, like the
             // dashboard. Never with --dry-run, whose promise is "nothing saved".
@@ -197,6 +201,10 @@ export function scaleCommand(): Command {
             client.get<ServiceResponse>(`/apps/services/${id}`),
             replicaCeiling(client, ctx.org),
           ]);
+          if (before.staticGateway)
+            throw new CliError(
+              "Static sites have no runtime replicas or resource settings.",
+            );
           const problem = validateScale(before, patch, maxReplicas);
           if (problem) throw new CliError(problem);
 
